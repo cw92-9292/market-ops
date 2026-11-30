@@ -1,28 +1,35 @@
 name: market data
 on:
   schedule:
-    - cron: "17,47 * * * *"   # 30분마다(UTC). GitHub 예약 실행은 붐비면 밀리거나 건너뛰어 두 번씩 걸어 둠
+    - cron: "7 * * * *"   # 매시 한 번 건다(UTC). 깃허브 예약 실행은 자주 밀리거나 건너뛰므로, 한 번 뜬 실행이 아래에서 30분마다 되풀이해 받음
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: market-data
+  group: market-data      # 돌고 있는 실행이 있으면 다음 것은 줄 서서 기다렸다가 이어받음(끊김 없이 이어짐)
   cancel-in-progress: false
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 345
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: node scripts/fetch.mjs
-      - name: commit
+      - name: fetch every 30 min (about 5 hours)
         run: |
           git config user.name "market-ops-bot"
           git config user.email "market-ops-bot@users.noreply.github.com"
-          git add data
-          if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
-          git pull --rebase
-          git push
+          end=$(( $(date +%s) + 300*60 ))
+          while :; do
+            git pull --rebase -q || true
+            node scripts/fetch.mjs || echo "fetch failed"
+            git add data
+            if git diff --cached --quiet; then echo "no change"; else
+              git commit -q -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
+              git pull --rebase -q && git push -q || echo "push failed"
+            fi
+            [ "$(date +%s)" -ge "$end" ] && break
+            sleep 1800
+          done

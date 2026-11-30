@@ -82,6 +82,17 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
 .foot{font-family:var(--mono);font-size:11px;color:var(--fg3)}
 .age{font-family:var(--mono);font-size:11px;color:var(--fg3);padding:5px 9px;border:1px solid var(--line2);border-radius:99px;white-space:nowrap}
 .age.stale{color:var(--warn);border-color:var(--warn)}
+.age{position:relative;cursor:pointer;appearance:none;background:none;font:inherit;font-family:var(--mono);font-size:11px}
+.age.bad{color:var(--bad);border-color:var(--bad)}
+.agepop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(320px,86vw);padding:10px 12px;text-align:left;white-space:normal;background:#0a1015;border:1px solid var(--line2);border-radius:9px;box-shadow:0 10px 28px rgba(0,0,0,.5);font-family:var(--sans);font-size:12px;line-height:1.55;color:var(--fg2);cursor:default}
+.agepop b{color:var(--fg);font-weight:600}
+.agepop ul{margin:6px 0 0;padding-left:16px}
+.agepop li{margin:2px 0}
+.legend .tg{appearance:none;background:none;border:0;padding:0;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.legend .tg:hover{color:var(--fg)}
+.legend .tg[aria-pressed="false"]{opacity:.38;text-decoration:line-through}
+#ol-t tr.old td{opacity:.55}
+#ol-t tr.old:hover td{opacity:1}
 .rule{margin-left:5px;font-size:10px;color:var(--fg3);border:1px solid var(--line2);border-radius:4px;padding:0 4px}
 .orig{display:block;margin-top:2px;font-size:11.5px;color:var(--fg3)}
 /* 휴대폰: 기사 표를 카드로(제목이 맨 위, 그 아래 분위기·주제·시각·매체 한 줄) */
@@ -111,7 +122,7 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
 <div class="wrap" id="app">
   <div class="bar">
     <div class="brand"><span class="led" id="led"></span><div><h1>에너지·원자재 시장 모니터</h1><div class="sys" id="sys">연결 중…</div></div></div>
-    <div class="ctl"><span class="age" id="age" title="저장소 자료(일별·사이클·기사)를 마지막으로 받은 때">자료 —</span><button type="button" class="btn" id="cover" aria-pressed="false">요약만 보기 · ESC</button></div>
+    <div class="ctl"><button type="button" class="age" id="age" aria-expanded="false" title="눌러서 자료 수집 상태 보기">자료 —</button><button type="button" class="btn" id="cover" aria-pressed="false">요약만 보기 · ESC</button></div>
   </div>
 
   <p class="lede b-only" id="lede">지표 B는 지금 <b id="l-now">—</b>달러, 90일 전보다 <b id="l-d90">—</b>입니다. 반감기 뒤 <b id="l-day">—</b>일, 고점보다 <b id="l-dd">—</b> 낮고, 30일 추세를 이어 그으면 연말 <b id="l-trend">—</b>달러입니다.</p>
@@ -140,29 +151,29 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
 
     <section class="p w8 b-only">
       <div class="ph"><h2>지표 B · 90일 + 연말까지 예측</h2><span class="tag">USD · 일별</span></div>
-      <div class="legend"><span><i style="--c:var(--acc)"></i>실제</span><span><i style="--c:var(--warn)"></i>30일 추세 연장</span><span><i class="band" style="--c:var(--acc2)"></i>변동성 68%</span><span><i class="band" style="--c:var(--acc2);opacity:.18"></i>95%</span><span><i style="--c:var(--fg2)"></i>기관 연말 중간값</span></div>
+      <div class="legend"><span><i style="--c:var(--acc)"></i>실제</span><span><i style="--c:var(--warn)"></i>30일 추세 연장</span><span><i class="band" style="--c:var(--acc2)"></i>변동성 68%(추세 미반영)</span><span><i class="band" style="--c:var(--acc2);opacity:.18"></i>95%</span><span><i style="--c:var(--fg2)"></i>기관 연말 중간값</span></div>
       <div class="chart" id="proj-chart"></div>
-      <p class="note">예측선은 통계로 그은 참고선입니다. 주황선은 지금 값에서 최근 30일과 같은 기울기로 이은 것, 파란 띠는 최근 90일 하루 변동성으로 본 범위입니다. 가격을 맞히는 모형이 아니며 투자 판단의 근거로 쓰지 마세요.</p>
+      <p class="note">예측선은 통계로 그은 참고선입니다. 주황선은 지금 값에서 최근 30일과 같은 기울기로 이은 것, 파란 띠는 최근 90일 하루 변동성으로 본 범위입니다. 띠는 추세를 넣지 않고 지금 값을 가운데 두고 그리므로, 추세가 가파를 때는 주황선이 띠 밖으로 나갈 수 있습니다. 가격을 맞히는 모형이 아니며 투자 판단의 근거로 쓰지 마세요.</p>
     </section>
     <section class="p w4 b-only">
       <div class="ph"><h2>연말(12/31) 추정</h2><span class="tag" id="dleft">—</span></div>
       <dl class="kv">
         <dt>30일 추세 연장</dt><dd id="k-trend">—</dd>
-        <dt>68% 범위</dt><dd id="k-68">—</dd>
-        <dt>95% 범위</dt><dd id="k-95">—</dd>
+        <dt>68% 범위 <span style="color:var(--fg3)">(추세 미반영)</span></dt><dd id="k-68">—</dd>
+        <dt>95% 범위 <span style="color:var(--fg3)">(추세 미반영)</span></dt><dd id="k-95">—</dd>
         <dt>하루 변동성</dt><dd id="k-vol">—</dd>
         <dt>기관 연말 중간값</dt><dd id="k-street">—</dd>
       </dl>
-      <p class="note">변동성 범위는 앞으로도 지난 90일만큼 출렁인다고 가정한 값입니다.</p>
+      <p class="note">변동성 범위는 오르내리는 방향 없이, 앞으로도 지난 90일만큼 출렁인다고 가정한 값입니다. 추세 연장 값과는 따로 보세요.</p>
     </section>
 
     <section class="p w8 b-only">
       <div class="ph"><h2>반감기 사이클 겹쳐 보기</h2>
         <div class="ctl"><span class="tag" id="cy-scale-tag">반감기 날 = 1배 · 눈금 한 칸 = 2배</span><div class="seg" id="cy-scale" role="group" aria-label="세로축 눈금"><button type="button" data-s="log" aria-pressed="true">로그</button><button type="button" data-s="lin" aria-pressed="false">일반</button></div></div>
       </div>
-      <div class="legend"><span><i style="--c:var(--slate)"></i>2012</span><span><i style="--c:var(--vio)"></i>2016</span><span><i style="--c:var(--acc2)"></i>2020</span><span><i style="--c:var(--acc)"></i>2024(지금)</span></div>
+      <div class="legend" id="cy-legend"><button type="button" class="tg" data-c="2012" aria-pressed="true" title="누르면 이 사이클 선을 끄고 켭니다"><i style="--c:var(--slate)"></i>2012</button><button type="button" class="tg" data-c="2016" aria-pressed="true" title="누르면 이 사이클 선을 끄고 켭니다"><i style="--c:var(--vio)"></i>2016</button><button type="button" class="tg" data-c="2020" aria-pressed="true" title="누르면 이 사이클 선을 끄고 켭니다"><i style="--c:var(--acc2)"></i>2020</button><span><i style="--c:var(--acc)"></i>2024(지금)</span></div>
       <div class="chart" id="cy-chart"></div>
-      <p class="note">세모는 각 사이클 고점, 동그라미는 고점 뒤 바닥입니다. 과거 흐름이 되풀이된다는 보장은 없습니다.</p>
+      <p class="note">세모는 각 사이클 고점, 동그라미는 고점 뒤 바닥입니다. 범례의 연도를 누르면 그 선을 끄고 켤 수 있습니다(일반 눈금에서 2012를 끄면 최근 사이클이 잘 보임). 과거 흐름이 되풀이된다는 보장은 없습니다.</p>
     </section>
     <section class="p w4 b-only">
       <div class="ph"><h2>지금 사이클 위치</h2><span class="tag" id="cy-tag">—</span></div>
@@ -239,7 +250,7 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
     const L = Math.max(ctx.measureText(f0(hi)).width, ctx.measureText(f0(lo)).width) + 14, R = 70, T = 8, B = 22;
     const x = (i) => L + (i + 0.5) * (W - L - R) / b.length, y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
     ctx.strokeStyle = col("--line"); ctx.fillStyle = col("--fg3"); ctx.lineWidth = 1; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-    for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4, yy = y(v); ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke(); ctx.fillText(f0(v), L - 6, yy); }
+    for (const v of d3.ticks(lo, hi, 5)) { const yy = y(v); ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke(); ctx.fillText(f0(v), L - 6, yy); } // 100·250·500처럼 떨어지는 눈금
     ctx.textAlign = "center"; ctx.textBaseline = "top";
     const fmtT = (t) => { const d = new Date(t); return st.tf === "1d" ? (d.getMonth() + 1) + "/" + d.getDate() : d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
     const every = Math.ceil(b.length / Math.max(2, Math.floor((W - L - R) / 80)));
@@ -283,6 +294,11 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
   const cyBtns = document.querySelectorAll("#cy-scale button"), cyMark = () => cyBtns.forEach((x) => x.setAttribute("aria-pressed", x.dataset.s === st.cyScale ? "true" : "false"));
   cyMark();
   cyBtns.forEach((b) => b.addEventListener("click", () => { st.cyScale = b.dataset.s; cyMark(); try { localStorage.setItem("cyScale", st.cyScale); } catch {} drawCycles(); }));
+  // 반감기 차트: 범례를 눌러 지난 사이클 선을 끄고 켬(브라우저에만 기억)
+  try { st.cyHide = new Set(JSON.parse(localStorage.getItem("cyHide") || "[]")); } catch { st.cyHide = new Set(); }
+  const cyTg = document.querySelectorAll("#cy-legend .tg"), cyTgMark = () => cyTg.forEach((x) => x.setAttribute("aria-pressed", st.cyHide.has(x.dataset.c) ? "false" : "true"));
+  cyTgMark();
+  cyTg.forEach((b) => b.addEventListener("click", () => { const c = b.dataset.c; if (st.cyHide.has(c)) st.cyHide.delete(c); else st.cyHide.add(c); cyTgMark(); try { localStorage.setItem("cyHide", JSON.stringify([...st.cyHide])); } catch {} drawCycles(); }));
   loadBars("1m");
   function openUpbit() {
     const ws = new WebSocket("wss://api.upbit.com/websocket/v1"); ws.binaryType = "arraybuffer";
@@ -343,7 +359,8 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
     const hist = rows.map((r) => ({ t: P(r.date), v: +r.b_usd })); hist[hist.length - 1].v = pj.now;
     const el = $("proj-chart"), H = 300, { W, svg } = frame(el, H, "지표 B 90일 실제와 연말까지 추세선·변동성 범위");
     const all = hist.map((r) => r.v).concat(pj.out.flatMap((r) => [r.lo95, r.hi95, r.trend])).concat(street ? [street] : []);
-    const y = d3.scaleLinear().domain(d3.extent(all)).nice().range([H - 24, 18]), yt = y.ticks(5), L = widest(svg, yt.map(f0)) + 12;
+    const [a0, a1] = d3.extent(all), apad = (a1 - a0) * 0.07; // 추세선 끝 꼬리표가 테두리에 걸리지 않게 위아래 여유
+    const y = d3.scaleLinear().domain([a0 - apad, a1 + apad]).nice().range([H - 24, 18]), yt = y.ticks(5), L = widest(svg, yt.map(f0)) + 12;
     const x = d3.scaleUtc().domain([hist[0].t, pj.out[pj.out.length - 1].t]).range([L, W - 30]);
     yAxis(svg, y, yt, f0, W, L);
     svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - 24})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(W / 110))).tickFormat(d3.utcFormat("%m/%d")).tickSizeOuter(0));
@@ -355,7 +372,7 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
     svg.append("path").datum(pj.out).attr("d", area("lo68", "hi68")).style("fill", C.acc2).style("opacity", 0.28);
     svg.append("path").datum(pj.out).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r.trend))).style("fill", "none").style("stroke", C.warn).attr("stroke-width", 1.8).attr("stroke-dasharray", "5 4");
     const e = pj.out[pj.out.length - 1];
-    svg.append("text").attr("x", W - 32).attr("y", Math.min(H - 30, Math.max(30, y(e.trend) - 6))).attr("text-anchor", "end").style("fill", C.warn).text(f0(e.trend));
+    svg.append("text").attr("x", W - 32).attr("y", Math.min(H - 32, Math.max(30, y(e.trend) + (y(e.trend) > H - 60 ? -8 : 14)))).attr("text-anchor", "end").style("fill", C.warn).text(f0(e.trend));
     if (street) { svg.append("line").attr("x1", L).attr("x2", W - 30).attr("y1", y(street)).attr("y2", y(street)).style("stroke", C.fg2).attr("stroke-dasharray", "2 4"); svg.append("text").attr("x", L + 6).attr("y", y(street) < 30 ? y(street) + 14 : y(street) - 5).style("fill", C.fg2).text("기관 연말 중간값 " + f0(street)); }
     svg.append("path").datum(hist).attr("d", d3.line().x((r) => x(r.t)).y((r) => y(r.v))).style("fill", "none").style("stroke", C.acc).attr("stroke-width", 2.2);
     const lp = hist[hist.length - 1]; svg.append("circle").attr("cx", x(lp.t)).attr("cy", y(lp.v)).attr("r", 4.5).style("fill", C.acc);
@@ -376,7 +393,8 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
   function drawCycles() {
     const d = st.data.cycles; if (!d) return;
     const col = { "2012": C.slate, "2016": C.vio, "2020": C.acc2, "2024": C.acc };
-    const rows = d.rows.filter((r) => r.day <= 1460 && r.mult > 0), stats = cycleStats(rows), by = d3.group(rows, (r) => r.cycle);
+    const rowsAll = d.rows.filter((r) => r.day <= 1460 && r.mult > 0), statsAll = cycleStats(rowsAll), hide = st.cyHide || new Set();
+    const rows = rowsAll.filter((r) => !hide.has(r.cycle)), stats = statsAll.filter((s) => !hide.has(s.c)), by = d3.group(rows, (r) => r.cycle); // 그림은 켠 것만, 글·표는 전부
     const el = $("cy-chart"), H = 300, { W, svg } = frame(el, H, "반감기 날을 1배로 맞춘 네 사이클과 지금 위치");
     // 로그: 눈금 2배 간격(0.5·1·2·4·8…)이라 칸 사이가 모두 같고, 축은 데이터를 감싸는 가장 가까운 2의 거듭제곱까지만 씀
     // 일반: 0배부터 같은 폭 눈금(배수 차이를 그대로 봄, 작은 사이클은 아래로 눌림)
@@ -398,7 +416,7 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
       const l = cur.last; svg.append("line").attr("x1", x(l.day)).attr("x2", x(l.day)).attr("y1", 16).attr("y2", H - 24).style("stroke", C.acc).attr("stroke-dasharray", "3 3").style("opacity", 0.6);
       svg.append("circle").attr("cx", x(l.day)).attr("cy", y(l.mult)).attr("r", 5).style("fill", C.acc);
       svg.append("text").attr("x", Math.min(x(l.day) + 8, W - 110)).attr("y", 26).style("fill", C.acc).text("지금 D+" + l.day);
-      const past = stats.filter((s) => s.c !== "2024" && s.toBottom != null);
+      const past = statsAll.filter((s) => s.c !== "2024" && s.toBottom != null);
       $("cy-tag").textContent = "D+" + cur.day;
       const say = $("cy-say"); say.replaceChildren();
       const b = (t) => { const e = document.createElement("b"); e.textContent = t; return e; };
@@ -406,7 +424,7 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
       st.cy = cur; lede();
     }
     const tb = $("cy-rows"); tb.replaceChildren();
-    for (const s of stats) { const tr = document.createElement("tr"); const c = (t, n) => { const td = document.createElement("td"); if (n) td.className = "n"; td.textContent = t; return td; }; tr.append(c(s.c + (s.c === "2024" ? " (지금)" : "")), c(f0(s.pk.day), 1), c(s.pk.mult.toFixed(1) + "배", 1), c(s.toBottom == null ? "—" : f0(s.toBottom) + "일", 1), c(s.dd == null ? "—" : s.dd.toFixed(1) + "%", 1)); tb.appendChild(tr); }
+    for (const s of statsAll) { const tr = document.createElement("tr"); const c = (t, n) => { const td = document.createElement("td"); if (n) td.className = "n"; td.textContent = t; return td; }; tr.append(c(s.c + (s.c === "2024" ? " (지금)" : "")), c(f0(s.pk.day), 1), c(s.pk.mult.toFixed(1) + "배", 1), c(s.toBottom == null ? "—" : f0(s.toBottom) + "일", 1), c(s.dd == null ? "—" : s.dd.toFixed(1) + "%", 1)); tb.appendChild(tr); }
   }
 
   function drawFx() {
@@ -443,17 +461,31 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
     svg.append("line").attr("x1", x(now)).attr("x2", x(now)).attr("y1", 2).attr("y2", H - 22).style("stroke", C.fg).attr("stroke-width", 1.5);
     svg.append("text").attr("x", Math.min(x(now) + 4, W - 80)).attr("y", 10).style("fill", C.fg).text("지금 " + f0(now));
     const tb = $("ol-rows"); tb.replaceChildren();
-    for (const r of rows) { const tr = document.createElement("tr"); const who = document.createElement("td"); const a = document.createElement("a"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = r.who; who.appendChild(a); const c = (t, cls) => { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = t ?? ""; return td; }; const sd = c(r.said || "—", "n"); if (stale(r)) { const k = document.createElement("span"); k.className = "rule"; k.textContent = "30일+"; k.title = "발언한 지 30일이 넘어 지금 값과 거리가 있을 수 있음"; sd.appendChild(k); } tr.append(who, c(r.target, "n"), c(r.horizon), sd, c(r.note, "t")); tb.appendChild(tr); }
-    $("ol-checked").textContent = o.checked ? "전망 자료 확인 " + o.checked : "";
+    for (const r of rows) { const tr = document.createElement("tr"); if (stale(r)) tr.className = "old"; const who = document.createElement("td"); const a = document.createElement("a"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = r.who; who.appendChild(a); const c = (t, cls) => { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = t ?? ""; return td; }; const sd = c(r.said || "—", "n"); if (stale(r)) { const k = document.createElement("span"); k.className = "rule"; k.textContent = "30일+"; k.title = "발언한 지 30일이 넘어 지금 값과 거리가 있을 수 있음"; sd.appendChild(k); } tr.append(who, c(r.target, "n"), c(r.horizon), sd, c(r.note, "t")); tb.appendChild(tr); }
+    { const nOld = rows.filter(stale).length; $("ol-checked").textContent = (o.checked ? "전망 자료 확인 " + o.checked : "") + (nOld ? " · " + rows.length + "건 중 " + nOld + "건은 발언한 지 30일이 넘어 흐리게 표시(그 뒤 값이 크게 움직였으면 맞지 않을 수 있음)" : ""); }
   }
   // 발언일이 30일 넘었는지(YYYY-MM만 있으면 그 달 15일로 봄)
   function stale(r) { if (!r.said) return true; const t = Date.parse(r.said.length === 7 ? r.said + "-15" : r.said); return isNaN(t) || Date.now() - t > 30 * 864e5; }
 
   const flt = { tone: "", topic: "", lang: "" };
+  // 해외 제목 번역: 저장소(data/news.json의 title_ko)에 없으면 보는 사람 브라우저에서 한 번 번역해 기억함
+  let TR = {}; try { TR = JSON.parse(localStorage.getItem("mo-tr") || "{}"); } catch {}
+  let trBusy = false;
+  async function fillTrans() {
+    const n = st.data.news; if (!n || trBusy) return; const need = n.rows.filter((r) => r.lang === "en" && !r.title_ko && !TR[r.title]).slice(0, 25); if (!need.length) return;
+    trBusy = true; let got = 0, bad = 0;
+    for (const r of need) {
+      try { const j = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=" + encodeURIComponent(r.title)).then((x) => x.ok ? x.json() : Promise.reject(x.status)); const t = ((j && j[0]) || []).map((x) => x[0]).join("").trim(); if (t) { TR[r.title] = t; got++; } }
+      catch (e) { if (++bad >= 3) break; }
+      await new Promise((ok) => setTimeout(ok, 250));
+    }
+    trBusy = false;
+    if (got) { const live = new Set(n.rows.map((r) => r.title)); for (const k of Object.keys(TR)) if (!live.has(k)) delete TR[k]; try { localStorage.setItem("mo-tr", JSON.stringify(TR)); } catch {} drawNews(); }
+  }
   function drawNews() {
     const n = st.data.news; if (!n) return;
     const map = (st.data.tone && st.data.tone.map) || {};
-    const rows = n.rows.map((r) => { const c = map[r.title]; return c ? { ...r, tone: c.tone, topic: c.topic, rule: false } : { ...r, tone: r.rtone || "미분류", topic: r.rtopic || "—", rule: !!r.rtone }; });
+    const rows = n.rows.map((r) => { const c = map[r.title]; const rr = r.title_ko || !TR[r.title] ? r : { ...r, title_ko: TR[r.title] }; return c ? { ...rr, tone: c.tone, topic: c.topic, rule: false } : { ...rr, tone: r.rtone || "미분류", topic: r.rtopic || "—", rule: !!r.rtone }; });
     const base = rows.filter((r) => (!flt.lang || r.lang === flt.lang) && (!flt.topic || r.topic === flt.topic));
     document.querySelectorAll("#tones [data-c]").forEach((e) => { const t = e.dataset.c; e.textContent = t ? base.filter((r) => r.tone === t).length : base.length; });
     const bar = $("tonebar"); bar.replaceChildren();
@@ -484,18 +516,35 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
   async function loadAll() {
     const [series, cycles, news, tone, outlook, status] = await Promise.all(["series", "cycles", "news", "tone", "outlook", "status"].map(load));
     Object.assign(st.data, { series, cycles, news, tone, outlook, status });
-    drawAll();
+    drawAll(); fillTrans();
     const at = (o) => o && o.at ? new Date(o.at).toLocaleString("ko-KR", { hour12: false }) : "—";
     ageTick();
-    $("foot").textContent = "일별·사이클·기사 수집 " + at(series) + " · Claude 기사 분류 " + at(tone) + " · 해외 제목 기계 번역(Google)" + (status && status.failed && status.failed.length ? " · 실패: " + status.failed.join(", ") : "") + " · 실시간: 바이낸스·업비트";
+    $("foot").textContent = "일별·사이클·기사 수집 " + at(series) + " · Claude 기사 분류 " + at(tone) + " · 해외 제목 기계 번역(Google)" + (status && status.failed && status.failed.length ? " · 못 받은 출처: " + status.failed.map(srcName).join(", ") : "") + " · 실시간: 바이낸스·업비트";
   }
   // 저장소 자료가 얼마나 묵었는지(GitHub 예약 실행이 밀릴 때가 있어 2시간 넘으면 노란색)
+  const SRC = { "coingecko-usd": "일별 시세(달러)", "coingecko-krw": "일별 시세(원)", "coingecko-now": "현재가", frankfurter: "환율(ECB)", "fear-greed": "시장 심리", blockchain: "사이클 과거 시세", "google-news": "구글 뉴스", blockmedia: "블록미디어", tokenpost: "토큰포스트", bloomingbit: "블루밍비트", coindesk: "CoinDesk", cointelegraph: "Cointelegraph", translate: "제목 번역" };
+  const srcName = (k) => SRC[k] || k;
   function ageTick() {
     const s = st.data.status || st.data.series; const el = $("age"); if (!s || !s.at) return;
-    const m = Math.max(0, Math.round((Date.now() - Date.parse(s.at)) / 60000));
-    el.textContent = "자료 " + (m < 60 ? m + "분 전" : Math.floor(m / 60) + "시간 " + (m % 60) + "분 전");
-    el.classList.toggle("stale", m > 120);
+    const m = Math.max(0, Math.round((Date.now() - Date.parse(s.at)) / 60000)), failed = (st.data.status && st.data.status.failed) || [];
+    const pop = el.querySelector(".agepop");
+    const txt = "자료 " + (m < 60 ? m + "분 전" : Math.floor(m / 60) + "시간 " + (m % 60) + "분 전") + (failed.length ? " · 못 받음 " + failed.length : "");
+    if (el.firstChild && el.firstChild.nodeType === 3) el.firstChild.nodeValue = txt; else el.prepend(txt);
+    el.classList.toggle("stale", m > 120 && m <= 360); el.classList.toggle("bad", m > 360);
+    st.age = { m, failed, at: s.at }; if (pop) fillAgePop(pop);
   }
+  function fillAgePop(pop) {
+    const a = st.age; if (!a) return; pop.replaceChildren();
+    const p = (t) => { const e = document.createElement("div"); e.append(...t); return e; }, b = (t) => { const e = document.createElement("b"); e.textContent = t; return e; };
+    pop.append(p(["마지막 수집 ", b(new Date(a.at).toLocaleString("ko-KR", { hour12: false }))]));
+    pop.append(p([a.m <= 120 ? "정상 범위입니다(30분마다 받도록 걸어 둠)." : a.m <= 360 ? "수집이 2시간 넘게 밀렸습니다. 깃허브 예약 실행이 늦을 때 생깁니다." : "수집이 6시간 넘게 멈췄습니다. 저장소 Actions를 확인하세요."]));
+    const soft = (st.data.status && st.data.status.soft) || [];
+    if (a.failed.length || soft.length) { const ul = document.createElement("ul"); for (const k of a.failed) { const li = document.createElement("li"); li.textContent = srcName(k) + " — 이번에 못 받음(전에 받은 값 유지)"; ul.appendChild(li); } for (const k of soft) { const li = document.createElement("li"); li.textContent = srcName(k) + (k === "translate" ? " — 저장소에서 못 해 화면에서 대신 번역" : " — 깃허브 서버 주소가 막혀 건너뜀"); ul.appendChild(li); } pop.append(p([b("받지 못한 출처")]), ul); }
+    else pop.append(p(["모든 출처를 받았습니다."]));
+    pop.append(p(["실시간 값(바이낸스·업비트)은 이 수집과 따로 바로 들어옵니다."]));
+  }
+  $("age").addEventListener("click", (e) => { const el = $("age"); let pop = el.querySelector(".agepop"); if (pop) { if (e.target.closest(".agepop")) return; pop.remove(); el.setAttribute("aria-expanded", "false"); return; } pop = document.createElement("div"); pop.className = "agepop"; el.appendChild(pop); el.setAttribute("aria-expanded", "true"); fillAgePop(pop); });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#age")) { const pop = document.querySelector("#age .agepop"); if (pop) { pop.remove(); $("age").setAttribute("aria-expanded", "false"); } } });
   setInterval(ageTick, 60000);
   loadAll(); setInterval(loadAll, 10 * 60000);
   let rt; new ResizeObserver(() => { drawCandles(); clearTimeout(rt); rt = setTimeout(drawAll, 150); }).observe($("app"));

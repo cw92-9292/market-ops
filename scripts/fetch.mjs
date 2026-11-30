@@ -7,7 +7,9 @@ const get = async (url, as = "json") => { const r = await fetch(url, { headers: 
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);
 const now = new Date();
 const fail = [];
-const tryGet = async (name, url, as) => { try { return await get(url, as); } catch (e) { fail.push(name); console.error(name, e.message); return null; } };
+// soft = 깃허브 서버 주소가 자주 막히는 출처(403·429). 「실패」가 아니라 「건너뜀」으로 따로 적음
+const soft = [];
+const tryGet = async (name, url, as, isSoft) => { try { return await get(url, as); } catch (e) { (isSoft ? soft : fail).push(name); console.error(name, e.message); return null; } };
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 fs.mkdirSync("data", { recursive: true });
 
@@ -56,12 +58,12 @@ const ent = (s) => s.replace(/&amp;/g, "&")
   .replace(/&([a-z]+);/gi, (m, k) => NAMED[k.toLowerCase()] ?? m)
   .replace(/<[^>]+>/g, "").trim();
 const items = [];
-const rss = async (name, url, src, lang, n) => {
-  const x = await tryGet(name, url, "text"); if (!x) return;
+const rss = async (name, url, src, lang, n, isSoft) => {
+  const x = await tryGet(name, url, "text", isSoft); if (!x) return;
   for (const it of x.split("<item>").slice(1, n + 1)) {
     const g = (t) => { const mm = it.match(new RegExp("<" + t + String.raw`[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?</` + t + ">")); return mm ? mm[1].trim() : ""; };
     let title = ent(g("title")), pub = src;
-    if (lang === "ko") { const k = title.lastIndexOf(" - "); if (k > 0) { pub = title.slice(k + 3); title = title.slice(0, k); } }
+    if (name === "google-news") { const k = title.lastIndexOf(" - "); if (k > 0) { pub = title.slice(k + 3); title = title.slice(0, k); } } // 「제목 - 매체」 꼴은 구글 뉴스뿐
     const d = new Date(g("pubDate"));
     items.push({ time: isNaN(d) ? "" : d.toISOString(), source: pub, title, link: ent(g("link")), lang });
   }
@@ -69,7 +71,8 @@ const rss = async (name, url, src, lang, n) => {
 await rss("google-news", "https://news.google.com/rss/search?q=%EB%B9%84%ED%8A%B8%EC%BD%94%EC%9D%B8&hl=ko&gl=KR&ceid=KR:ko", "Google 뉴스", "ko", 20);
 // 구글 뉴스는 GitHub Actions에서 자주 막혀 국내 매체 RSS를 함께 받음
 await rss("blockmedia", "https://www.blockmedia.co.kr/feed", "블록미디어", "ko", 10);
-await rss("tokenpost", "https://www.tokenpost.kr/rss", "토큰포스트", "ko", 10);
+await rss("tokenpost", "https://www.tokenpost.kr/rss", "토큰포스트", "ko", 10, true); // Actions 주소에서는 403이 잦음
+await rss("bloomingbit", "https://bloomingbit.io/rss.xml", "블루밍비트", "ko", 10, true);
 await rss("coindesk", "https://www.coindesk.com/arc/outboundfeeds/rss/", "CoinDesk", "en", 10);
 await rss("cointelegraph", "https://cointelegraph.com/rss", "Cointelegraph", "en", 10);
 // 같은 기사가 여러 곳에서 오면 하나만
@@ -85,10 +88,16 @@ const gtx = async (q) => {
 let trFail = 0;
 for (const it of items) {
   if (it.lang !== "en") continue;
-  if (!trans[it.title] && trFail < 3) { try { trans[it.title] = await gtx(it.title); } catch (e) { trFail++; console.error("translate", e.message); } }
+  if (!trans[it.title] && trFail < 3) {
+    try { trans[it.title] = await gtx(it.title); }
+    catch (e) { // 구글이 막으면(429) MyMemory로 한 번 더
+      try { const j = await get("https://api.mymemory.translated.net/get?langpair=en|ko&q=" + encodeURIComponent(it.title)); const t = j?.responseData?.translatedText; if (j?.responseStatus == 200 && t && !/MYMEMORY WARNING/i.test(t)) trans[it.title] = t.trim(); else throw new Error("mymemory " + j?.responseStatus); }
+      catch (e2) { trFail++; console.error("translate", e.message, "/", e2.message); }
+    }
+  }
   if (trans[it.title]) it.title_ko = trans[it.title];
 }
-if (trFail) fail.push("translate");
+if (trFail) soft.push("translate"); // 못 한 제목은 화면(브라우저)에서 대신 번역함
 
 // 5) 낱말 규칙으로 먼저 분위기·주제를 매김(Claude 분류 data/tone.json이 있으면 화면에서 그쪽을 먼저 씀)
 const POS = /상승|급등|급반등|반등|올랐|오른다|올라|증가|상향|매수|강세|순유입|돌파|사상\s*최고|최고치|회복|랠리|상회|추가\s*매입|매입|사들|승인|허용|호재|낙관|\b(rise|rises|rising|jump|jumps|surge|surges|rally|rallies|gain|gains|inflows?|record high|all-time high|approv\w*|adopt\w*|buys?|bought|bullish|rebound\w*|recover\w*|soar\w*|climb\w*)\b/i;
@@ -112,8 +121,8 @@ if (items.length) {
   fs.writeFileSync("data/news.json", JSON.stringify({ at: now.toISOString(), rows: items }));
   // 번역 보관함은 최근 기사 것만 남김(커지지 않게)
   const keep = {}; for (const it of items) if (trans[it.title]) keep[it.title] = trans[it.title];
-  fs.writeFileSync("data/trans.json", JSON.stringify({ at: now.toISOString(), by: "Google 번역(기계 번역)", map: keep }));
+  fs.writeFileSync("data/trans.json", JSON.stringify({ at: now.toISOString(), by: "Google 번역·MyMemory(기계 번역)", map: keep }));
 }
 
-fs.writeFileSync("data/status.json", JSON.stringify({ at: now.toISOString(), failed: fail }));
-console.log("done", now.toISOString(), "failed:", fail.join(",") || "none");
+fs.writeFileSync("data/status.json", JSON.stringify({ at: now.toISOString(), failed: fail, soft }));
+console.log("done", now.toISOString(), "failed:", fail.join(",") || "none", "skipped:", soft.join(",") || "none");
