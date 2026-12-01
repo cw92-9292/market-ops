@@ -238,8 +238,8 @@ if (due("stable", 20)) {
 // 6-7) 도미넌스(CoinGecko, %) — 과거 값은 무료로 안 주므로 오늘 값을 날마다 쌓음
 { const g = await tryGet("coingecko-global", "https://api.coingecko.com/api/v3/global", "json", true); const v = g?.data?.market_cap_percentage?.btc; if (v) putD(today, "dom", rnd(v, 2)); }
 
-// 6-8) 국내 프리미엄(업비트 원화 일봉 ÷ (바이낸스 USDT 일봉 × 원/달러) − 1, %) — 화면에서도 따로 계산하지만 길게 남기려고 쌓음
-if (due("prem", 5)) {
+// 6-8) 국내 프리미엄(업비트 원화 일봉 ÷ (바이낸스 USDT 일봉 × 원/달러) − 1, %) — 업비트는 브라우저 요청을 10초에 1번으로 묶으므로 화면에서 받지 않고 여기서 쌓음
+if (due("prem", 3)) {
   const up = await tryGet("upbit-days", "https://api.upbit.com/v1/candles/days?market=KRW-BTC&count=200", "json", true);
   const bn = await tryGet("binance-days", "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=220", "json", true);
   if (Array.isArray(up) && Array.isArray(bn)) {
