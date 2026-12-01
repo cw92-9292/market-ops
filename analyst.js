@@ -138,14 +138,14 @@
   }
 
   /* ── 3. 국내 프리미엄(업비트 원화 ÷ (바이낸스 USDT × 원/달러) − 1) ── */
-  async function loadPrem() {
+  async function loadPrem(n = 0) {
     try {
       const j = (r) => r.ok ? r.json() : Promise.reject(r.status);
       const [up, bn] = await Promise.all([fetch("https://api.upbit.com/v1/candles/days?market=KRW-BTC&count=200").then(j), fetch(MO.BIN + "/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=220").then(j)]);
       const u = new Map(bn.map((r) => [iso(r[0]), +r[4]])), fx = filled("fx"), m = new Map();
       for (const c of up) { const d = (c.candle_date_time_utc || "").slice(0, 10), us = u.get(d), i = idxOf(d), f = i >= 0 && i < A.T.n ? fx[i] : null; if (us && f) m.set(d, (c.trade_price / (us * f) - 1) * 100); }
       A.prem = m; drawPrem();
-    } catch (e) { /* 못 받으면 저장소에 쌓인 값만 씀 */ }
+    } catch (e) { if (n < 3) setTimeout(() => loadPrem(n + 1), 2500 * (n + 1)); /* 끝내 못 받으면 저장소에 쌓인 값만 씀 */ }
   }
   function drawPrem() {
     const T = A.T, rows = []; for (let i = i0(); i < T.n; i++) { const d = iso(T.t[i]), a = A.prem && A.prem.get(d), b = A.dm.get(d); const v = a != null ? a : b && b.kp != null ? b.kp : null; if (v != null) rows.push({ t: new Date(T.t[i]), v }); }
@@ -344,7 +344,7 @@
     if (!A.hist) { setTxt("a-sys", "긴 자료(data/hist.json)를 받지 못했습니다."); return; }
     build(); buildEvents(); drawA(); if (MO.drawOutlook) MO.drawOutlook();
     const n = A.daily ? A.daily.rows.length : 0; setTxt("a-sys", "일별 " + A.hist.start + "부터 · 쌓는 자료 " + n + "일" + (A.daily && A.daily.at ? " · 수집 " + new Date(A.daily.at).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }) : ""));
-    if (!A.prem) loadPrem(); if (!A.binFr) loadBinFr();
+    if (!A.prem && !A.premAsked) { A.premAsked = true; loadPrem(); } if (!A.binFr) loadBinFr();
   }
   window.MO2 = { priceOn, A, X, redraw: drawA, csv, png };
   document.querySelectorAll("#a-range button").forEach((b) => b.addEventListener("click", () => { A.range = +b.dataset.r; keep("moRange", String(A.range)); drawA(); }));
