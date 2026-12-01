@@ -116,6 +116,27 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
 .cover .b-only{display:none} .fx-only{display:none} .cover .fx-only{display:block}
 @media (prefers-reduced-motion:no-preference){.led.on{animation:blink 2.4s ease-in-out infinite}@keyframes blink{50%{opacity:.4}}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* 분석 도구 */
+.abar{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2)}
+.abar b{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--fg);white-space:nowrap}
+.abar .brand{flex-wrap:wrap;gap:4px 10px}
+@media (min-width:881px){.abar{position:sticky;top:8px;z-index:20;box-shadow:0 8px 20px rgba(0,0,0,.35)}}
+.empty{margin:0;padding:28px 8px;text-align:center;color:var(--fg3);font-size:12.5px}
+.xb{display:inline-flex;gap:4px}
+.xb button{appearance:none;border:1px solid var(--line2);background:none;border-radius:6px;padding:2px 7px;font-family:var(--mono);font-size:10.5px;color:var(--fg3);cursor:pointer}
+.xb button:hover{color:var(--acc);border-color:var(--acc)}
+.mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
+.mini>div{background:var(--panel2);padding:10px 12px;min-width:0}
+.mini .v{font-size:20px}
+.evl{list-style:none;margin:0;padding:0;font-size:13px}
+.evl li{display:grid;grid-template-columns:3.6em 5.4em minmax(0,1fr);gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
+.evl .dn{font-family:var(--mono);color:var(--fg);font-variant-numeric:tabular-nums}
+.evl .dt{font-family:var(--mono);font-size:11.5px;color:var(--fg3)}
+.evl small{display:block;color:var(--fg3);font-size:11.5px;margin-left:14px}
+.kv dt[title],th[title]{cursor:help;text-decoration:underline dotted var(--line2);text-underline-offset:3px}
+#dd-chart,#tn2-chart{margin-top:6px}
+#bt-t th,#bt-t td{padding:7px 4px;white-space:nowrap;text-align:right} #bt-t th:first-child,#bt-t td:first-child{text-align:left}
+@media (max-width:640px){#ol-t td.x1,#ol-t td.x2{font-size:11.5px;color:var(--fg2);text-align:left}#ol-t td.x1::before{content:"발언 때 "}#ol-t td.x2::before{content:"범위까지 "}#ol-t td.x2{text-align:right}}
 </style>
 </head>
 <body>
@@ -134,6 +155,8 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
     <div class="tile b-only"><span class="k">국내 프리미엄</span><span class="v" id="kp">—</span><span class="s">KRW ÷ (USDT × 원/달러)</span></div>
     <div class="tile"><span class="k">USD / KRW</span><span class="v" id="fx">—</span><span class="s" id="fxd">ECB 기준환율</span></div>
     <div class="tile b-only"><span class="k">시장 심리 0–100</span><span class="v" id="mood">—</span><div class="gauge" id="gauge"></div><span class="s" id="moodw">—</span></div>
+    <div class="tile b-only"><span class="k">30일 변동성 · 연율</span><span class="v" id="t-rv">—</span><span class="s" id="t-rvs">—</span></div>
+    <div class="tile b-only"><span class="k">펀딩비 · 무기한</span><span class="v" id="t-fr">—</span><span class="s" id="t-frs">—</span></div>
   </div>
 
   <div class="grid">
@@ -192,8 +215,122 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
     </section>
     <section class="p b-only">
       <div class="ph"><h2>전망 출처</h2></div>
-      <div class="tw"><table id="ol-t"><thead><tr><th>누가</th><th>전망</th><th>시점</th><th>발언일</th><th>내용</th></tr></thead><tbody id="ol-rows"></tbody></table></div>
+      <div class="tw"><table id="ol-t"><thead><tr><th>누가</th><th>전망</th><th>시점</th><th>발언일</th><th title="발언한 날의 마감 값과 그 뒤 지금까지의 변화">발언 때 값</th><th title="지금 값에서 전망 범위의 가까운 끝까지 남은 폭과 전망 시점까지 남은 날">범위까지</th><th>내용</th></tr></thead><tbody id="ol-rows"></tbody></table></div>
       <p class="note" id="ol-checked"></p>
+    </section>
+
+    <div class="abar b-only" id="abar">
+      <div class="brand"><b>분석 도구</b><span class="sys" id="a-sys">자료 받는 중…</span></div>
+      <div class="ctl"><span class="tag">아래 그래프 기간</span><div class="seg" id="a-range" role="group" aria-label="분석 기간"><button type="button" data-r="90" aria-pressed="false">90일</button><button type="button" data-r="365" aria-pressed="true">1년</button><button type="button" data-r="1095" aria-pressed="false">3년</button><button type="button" data-r="0" aria-pressed="false">전체</button></div><button type="button" class="btn" id="a-ev" aria-pressed="true" title="FOMC·CPI·옵션 만기일을 그래프에 세로선으로 표시(1년 이하 기간)">일정 선</button></div>
+    </div>
+
+    <section class="p w8 b-only" data-x="long">
+      <div class="ph"><h2>지표 B · 긴 흐름</h2>
+        <div class="ctl"><span class="tag" id="lg-tag">—</span><div class="seg" id="lg-scale" role="group" aria-label="세로축 눈금"><button type="button" data-s="log" aria-pressed="true">로그</button><button type="button" data-s="lin" aria-pressed="false">일반</button></div></div>
+      </div>
+      <div class="legend"><span><i style="--c:var(--acc)"></i>값(일별 마감)</span><span><i style="--c:var(--fg2)"></i>200일 평균</span><span><i style="--c:var(--warn)"></i>FOMC</span><span><i style="--c:var(--acc2)"></i>CPI</span><span><i style="--c:var(--vio)"></i>옵션 만기</span></div>
+      <div class="chart" id="lg-chart"></div>
+      <div class="chart" id="dd-chart"></div>
+      <p class="note">아래 붉은 띠는 그때까지의 사상 고점에서 얼마나 내려와 있었는지입니다. 일정 세로선은 기간이 1년 이하일 때만 그립니다.</p>
+    </section>
+    <section class="p w4 b-only">
+      <div class="ph"><h2>변동성·낙폭</h2><span class="tag" id="vs-tag">—</span></div>
+      <dl class="kv" id="vs-kv"></dl>
+      <p class="note">실현 변동성은 지나간 값의 출렁임, 내재 변동성은 옵션 값에 들어 있는 앞으로의 출렁임입니다. 항목 이름에 마우스를 올리면 계산법이 나옵니다.</p>
+    </section>
+
+    <section class="p w6 b-only" data-x="vol">
+      <div class="ph"><h2>실현·내재 변동성</h2><span class="tag" id="vol-tag">연율 %</span></div>
+      <div class="legend"><span><i style="--c:var(--acc)"></i>실현 30일</span><span><i style="--c:var(--fg2)"></i>실현 90일</span><span><i style="--c:var(--warn)"></i>내재(Deribit DVOL)</span></div>
+      <div class="chart" id="vol-chart"></div>
+    </section>
+    <section class="p w6 b-only" data-x="prem">
+      <div class="ph"><h2>국내 프리미엄 · 일별</h2><span class="tag" id="kp-tag">—</span></div>
+      <div class="legend"><span><i style="--c:var(--acc2)"></i>업비트 원화 ÷ (바이낸스 USDT × 원/달러) − 1</span><span><i style="--c:var(--warn)"></i>기간 평균</span></div>
+      <div class="chart" id="kp-chart"></div>
+      <p class="note">하루 마감 값(한국 시간 오전 9시)끼리 견준 것이라 위 타일의 실시간 값과 조금 다를 수 있습니다. 환율은 ECB 기준환율이고 주말은 금요일 값을 씁니다.</p>
+    </section>
+
+    <section class="p w8 b-only" data-x="back">
+      <div class="ph"><h2>예측 되짚어 보기 · 올해</h2><span class="tag">연말(12/31) 추정의 발자취</span></div>
+      <div class="legend"><span><i style="--c:var(--acc)"></i>실제</span><span><i style="--c:var(--warn)"></i>그날 그은 연말 추세값</span><span><i class="band" style="--c:var(--acc2)"></i>그날의 68% 띠</span></div>
+      <div class="chart" id="bt-chart"></div>
+      <p class="note">위쪽 「연말까지 예측」과 똑같은 계산(30일 추세 연장, 90일 변동성 띠)을 올해 날짜마다 그날까지의 값만 가지고 다시 해 본 것입니다. 주황선이 크게 출렁일수록 추세 연장 값은 그만큼 믿기 어렵다는 뜻입니다. 세로축은 로그입니다.</p>
+    </section>
+    <section class="p w4 b-only" data-x="backtbl">
+      <div class="ph"><h2>예측이 얼마나 맞았나</h2><span class="tag" id="bt-tag">—</span></div>
+      <div class="tw"><table id="bt-t"><thead><tr><th>앞날</th><th>표본</th><th title="실제 값이 그날 그은 68% 띠 안에 들어온 비율. 68%에 가까울수록 띠 폭이 알맞음">68%띠</th><th title="95% 띠 안에 들어온 비율">95%띠</th><th title="30일 추세를 이어 그은 값과 실제 값의 차이(중앙값)">추세</th><th title="값이 그대로일 거라고 봤을 때의 차이(중앙값). 추세 오차가 이보다 크면 추세 연장이 도움이 안 된 것">그대로</th><th title="30일 추세의 방향(오름·내림)이 실제와 같았던 비율">방향</th></tr></thead><tbody id="bt-rows"></tbody></table></div>
+      <p class="note">고른 기간의 날마다 예측을 내고 7·30·90일 뒤 실제 값과 맞댄 결과입니다. 「68%띠」는 실제 값이 그날 그은 띠 안에 들어온 비율로, 68%보다 많이 낮으면 띠가 너무 좁다는 뜻입니다. 「추세」는 추세 연장 값의 오차, 「그대로」는 값이 안 변한다고 봤을 때의 오차(둘 다 중앙값)이고, 추세 쪽이 더 크면 추세 연장이 오히려 덜 맞았다는 뜻입니다. 「방향」은 추세의 오름·내림이 맞은 비율입니다. 날짜가 겹치는 표본이라 서로 독립이 아닙니다.</p>
+    </section>
+
+    <section class="p b-only">
+      <div class="ph"><h2>파생 · 지금</h2><span class="tag">무기한 선물 · 1분마다</span></div>
+      <div class="mini">
+        <div><span class="k">펀딩비 · 8시간</span><span class="v" id="dv-fr">—</span><span class="s" id="dv-frs">—</span></div>
+        <div><span class="k">미결제약정 · USD</span><span class="v" id="dv-oi">—</span><span class="s" id="dv-ois">—</span></div>
+        <div><span class="k">선물 − 현물</span><span class="v" id="dv-bs">—</span><span class="s">무기한 표시가 ÷ 지수가 − 1</span></div>
+        <div><span class="k">롱 계좌 비율</span><span class="v" id="dv-ls">—</span><span class="s" id="dv-lss">—</span></div>
+      </div>
+      <p class="note" style="margin-top:0">펀딩비가 +이면 롱(오를 쪽에 건 사람)이 숏에게 값을 치르는 상태로, 롱 쏠림을 뜻합니다. 미결제약정은 아직 정리되지 않은 선물 계약의 크기입니다.</p>
+    </section>
+    <section class="p w6 b-only" data-x="fund">
+      <div class="ph"><h2>펀딩비 · 하루 평균</h2><span class="tag" id="fr-tag">—</span></div>
+      <div class="chart" id="fr-chart"></div>
+      <p class="note">8시간마다 정산되는 펀딩비를 하루씩 평균한 값(%)입니다. 마우스를 올리면 연율로 바꾼 값이 함께 나옵니다.</p>
+    </section>
+    <section class="p w6 b-only" data-x="oi">
+      <div class="ph"><h2>미결제약정</h2><span class="tag">OKX 전체 계약 · 십억 달러</span></div>
+      <div class="legend"><span><i style="--c:var(--acc2)"></i>미결제약정(왼쪽)</span><span><i style="--c:var(--fg2)"></i>값(오른쪽)</span></div>
+      <div class="chart" id="oi-chart"></div>
+    </section>
+    <section class="p w6 b-only" data-x="term">
+      <div class="ph"><h2>만기별 선물</h2><span class="tag" id="term-at">—</span></div>
+      <div class="tw"><table><thead><tr><th>만기</th><th>남은 날</th><th>선물가</th><th title="선물가 ÷ 현물 지수 − 1">현물 대비</th><th title="현물 대비 차이를 1년으로 늘린 값. 높을수록 선물에 웃돈이 많이 붙음">연율</th></tr></thead><tbody id="term-rows"></tbody></table></div>
+      <p class="note">만기가 멀수록 연율이 높으면 정상 시장(콘탱고), 낮거나 −이면 약세 쪽 신호로 읽습니다. 일주일 안에 끝나는 만기는 뺐습니다.</p>
+    </section>
+    <section class="p w6 b-only">
+      <div class="ph"><h2>다가오는 일정</h2><span class="tag" id="ev-at"></span></div>
+      <ul class="evl" id="ev-list"></ul>
+      <p class="note">FOMC·CPI 날짜는 미국 날짜입니다(한국에서는 FOMC 결과가 다음 날 새벽, CPI는 그날 밤). 옵션 만기는 달마다 마지막 금요일로 계산했습니다.</p>
+    </section>
+
+    <section class="p w8 b-only" data-x="macro">
+      <div class="ph"><h2>거시 겹쳐 보기</h2><span class="tag" id="mc-tag">—</span></div>
+      <div class="legend"><span><i style="--c:var(--acc)"></i>지표 B</span><span><i style="--c:var(--acc2)"></i>나스닥</span><span><i style="--c:var(--warn)"></i>금</span><span><i style="--c:var(--vio)"></i>달러지수</span></div>
+      <div class="chart" id="mc-chart"></div>
+      <p class="note">기간 첫날을 100으로 맞춰 견준 것입니다. 거시 자료는 2024년 12월부터 있어 그보다 긴 기간을 골라도 그때부터 그립니다.</p>
+    </section>
+    <section class="p w4 b-only" data-x="corr">
+      <div class="ph"><h2>지표 B와의 상관</h2><span class="tag">하루 변화율</span></div>
+      <div class="tw"><table><thead><tr><th>대상</th><th>최근 값</th><th>30일</th><th>90일</th></tr></thead><tbody id="mc-rows"></tbody></table></div>
+      <p class="note">+1에 가까우면 같이 움직이고 −1에 가까우면 반대로 움직였다는 뜻입니다. 미국 장이 열린 날끼리만 셉니다(30일 = 거래일 30일). 금리는 변화율 대신 변화폭으로 계산합니다.</p>
+    </section>
+
+    <section class="p w6 b-only" data-x="tone">
+      <div class="ph"><h2>시장 심리 · 기사 분위기</h2><span class="tag" id="tn-tag">—</span></div>
+      <div class="legend"><span><i style="--c:var(--warn)"></i>시장 심리 0–100(왼쪽)</span><span><i style="--c:var(--fg2)"></i>값(오른쪽)</span><span><i style="--c:var(--acc)"></i>기사 분위기(아래)</span></div>
+      <div class="chart" id="tn-chart"></div>
+      <div class="chart" id="tn2-chart"></div>
+      <p class="note">아래 막대는 그날 기사 가운데 (긍정 − 부정) ÷ 전체 × 100입니다. 기사 5건이 안 되는 날은 비웁니다. 기사 분위기는 2026-11-17부터 기록이 있습니다.</p>
+    </section>
+    <section class="p w6 b-only" data-x="etf">
+      <div class="ph"><h2>현물 ETF 순유입</h2><span class="tag" id="etf-tag">—</span></div>
+      <div class="legend"><span><i style="--c:var(--acc)"></i>하루 순유입(왼쪽, 백만 달러)</span><span><i style="--c:var(--fg)"></i>쌓기 시작한 뒤 누적(오른쪽)</span></div>
+      <div class="chart" id="etf-chart"></div>
+      <p class="note">미국 현물 ETF 전체의 하루 순유입입니다(Bitbo 공개 표). 표에 최근 며칠만 나와서 2026-11-16부터 날마다 쌓고 있습니다. 달러 값은 그 표가 환산한 값이라 뒤에 조금 바뀔 수 있습니다.</p>
+    </section>
+
+    <section class="p w6 b-only" data-x="onchain">
+      <div class="ph"><h2>온체인 · 실현가격</h2><span class="tag" id="oc-tag">—</span></div>
+      <div class="legend"><span><i style="--c:var(--acc)"></i>값</span><span><i style="--c:var(--warn)"></i>실현가격(값 ÷ MVRV)</span></div>
+      <div class="chart" id="oc-chart"></div>
+      <p class="note">실현가격은 모든 물량이 마지막으로 움직인 때의 값을 평균한 것으로, 시장 전체의 평균 매입 단가로 봅니다. MVRV는 지금 값 ÷ 실현가격입니다(Coin Metrics, 하루 늦게 옴). 세로축은 로그입니다.</p>
+    </section>
+    <section class="p w6 b-only" data-x="stable">
+      <div class="ph"><h2>스테이블코인 공급 · 도미넌스</h2><span class="tag">십억 달러</span></div>
+      <div class="chart" id="st-chart"></div>
+      <dl class="kv" id="st-kv" style="margin-top:10px"></dl>
+      <p class="note">스테이블코인 공급이 늘면 시장에 들어와 기다리는 돈이 늘었다고 봅니다. 도미넌스 과거 값은 무료로 받을 수 없어 2026-12-01부터 날마다 쌓습니다.</p>
     </section>
 
     <section class="p">
@@ -461,8 +598,17 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
     svg.append("line").attr("x1", x(now)).attr("x2", x(now)).attr("y1", 2).attr("y2", H - 22).style("stroke", C.fg).attr("stroke-width", 1.5);
     svg.append("text").attr("x", Math.min(x(now) + 4, W - 80)).attr("y", 10).style("fill", C.fg).text("지금 " + f0(now));
     const tb = $("ol-rows"); tb.replaceChildren();
-    for (const r of rows) { const tr = document.createElement("tr"); if (stale(r)) tr.className = "old"; const who = document.createElement("td"); const a = document.createElement("a"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = r.who; who.appendChild(a); const c = (t, cls) => { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = t ?? ""; return td; }; const sd = c(r.said || "—", "n"); if (stale(r)) { const k = document.createElement("span"); k.className = "rule"; k.textContent = "30일+"; k.title = "발언한 지 30일이 넘어 지금 값과 거리가 있을 수 있음"; sd.appendChild(k); } tr.append(who, c(r.target, "n"), c(r.horizon), sd, c(r.note, "t")); tb.appendChild(tr); }
+    for (const r of rows) { const tr = document.createElement("tr"); if (stale(r)) tr.className = "old"; const who = document.createElement("td"); const a = document.createElement("a"); a.href = r.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = r.who; who.appendChild(a); const c = (t, cls) => { const td = document.createElement("td"); if (cls) td.className = cls; td.textContent = t ?? ""; return td; }; const sd = c(r.said || "—", "n"); if (stale(r)) { const k = document.createElement("span"); k.className = "rule"; k.textContent = "30일+"; k.title = "발언한 지 30일이 넘어 지금 값과 거리가 있을 수 있음"; sd.appendChild(k); } tr.append(who, c(r.target, "n"), c(r.horizon), sd, ...track(r, now), c(r.note, "t")); tb.appendChild(tr); }
     { const nOld = rows.filter(stale).length; $("ol-checked").textContent = (o.checked ? "전망 자료 확인 " + o.checked : "") + (nOld ? " · " + rows.length + "건 중 " + nOld + "건은 발언한 지 30일이 넘어 흐리게 표시(그 뒤 값이 크게 움직였으면 맞지 않을 수 있음)" : ""); }
+  }
+  // 전망 추적: 발언한 날의 값(긴 일별 자료에서)과 그 뒤 변화, 지금 값에서 전망 범위까지 남은 폭
+  function track(r, now) {
+    const c = (t, k) => { const td = document.createElement("td"); td.className = k; td.textContent = t; return td; };
+    const p0 = window.MO2 && r.said ? window.MO2.priceOn(r.said.length === 7 ? r.said + "-15" : r.said) : null;
+    const a = c(p0 ? f0(p0) + " (" + pct((now / p0 - 1) * 100) + ")" : "—", "n x1");
+    const inR = now >= +r.low && (r.high == null || now <= +r.high), b = c(inR ? "범위 안" : pct(((now < +r.low ? +r.low : +r.high) / now - 1) * 100), "n x2");
+    const m = /(\d{4})년 말/.exec(r.horizon || ""); if (m) { const left = Math.ceil((Date.parse(m[1] + "-12-31T23:59:59Z") - Date.now()) / 864e5), k = document.createElement("span"); k.className = "rule"; k.textContent = left >= 0 ? "D-" + left : "시점 지남"; b.appendChild(k); }
+    return [a, b];
   }
   // 발언일이 30일 넘었는지(YYYY-MM만 있으면 그 달 15일로 봄)
   function stale(r) { if (!r.said) return true; const t = Date.parse(r.said.length === 7 ? r.said + "-15" : r.said); return isNaN(t) || Date.now() - t > 30 * 864e5; }
@@ -516,13 +662,13 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
   async function loadAll() {
     const [series, cycles, news, tone, outlook, status] = await Promise.all(["series", "cycles", "news", "tone", "outlook", "status"].map(load));
     Object.assign(st.data, { series, cycles, news, tone, outlook, status });
-    drawAll(); fillTrans();
+    drawAll(); fillTrans(); document.dispatchEvent(new Event("mo-data"));
     const at = (o) => o && o.at ? new Date(o.at).toLocaleString("ko-KR", { hour12: false }) : "—";
     ageTick();
-    $("foot").textContent = "일별·사이클·기사 수집 " + at(series) + " · Claude 기사 분류 " + at(tone) + " · 해외 제목 기계 번역(Google)" + (status && status.failed && status.failed.length ? " · 못 받은 출처: " + status.failed.map(srcName).join(", ") : "") + " · 실시간: 바이낸스·업비트";
+    $("foot").textContent = "일별·사이클·기사 수집 " + at(series) + " · Claude 기사 분류 " + at(tone) + " · 해외 제목 기계 번역(Google)" + (status && status.failed && status.failed.length ? " · 못 받은 출처: " + status.failed.map(srcName).join(", ") : "") + " · 실시간: 바이낸스·업비트 · 분석 자료: Coin Metrics·Deribit·OKX·야후 파이낸스·DefiLlama·Bitbo·CoinGecko";
   }
   // 저장소 자료가 얼마나 묵었는지(GitHub 예약 실행이 밀릴 때가 있어 2시간 넘으면 노란색)
-  const SRC = { "coingecko-usd": "일별 시세(달러)", "coingecko-krw": "일별 시세(원)", "coingecko-now": "현재가", frankfurter: "환율(ECB)", "fear-greed": "시장 심리", blockchain: "사이클 과거 시세", "google-news": "구글 뉴스", blockmedia: "블록미디어", tokenpost: "토큰포스트", bloomingbit: "블루밍비트", coindesk: "CoinDesk", cointelegraph: "Cointelegraph", translate: "제목 번역" };
+  const SRC = { "coingecko-usd": "일별 시세(달러)", "coingecko-krw": "일별 시세(원)", "coingecko-now": "현재가", frankfurter: "환율(ECB)", "fear-greed": "시장 심리", blockchain: "사이클 과거 시세", "google-news": "구글 뉴스", blockmedia: "블록미디어", tokenpost: "토큰포스트", bloomingbit: "블루밍비트", coindesk: "CoinDesk", cointelegraph: "Cointelegraph", translate: "제목 번역", "frankfurter-long": "환율(긴 기간)", coinmetrics: "긴 일별 값·MVRV(Coin Metrics)", "fear-greed-all": "시장 심리(긴 기간)", "okx-funding": "펀딩비(OKX)", "okx-oi": "미결제약정(OKX)", "deribit-dvol": "내재 변동성(Deribit)", "deribit-futures": "만기별 선물(Deribit)", "yahoo-dxy": "달러지수", "yahoo-gold": "금", "yahoo-nasdaq": "나스닥", "yahoo-us10y": "미 10년물", "fred-nasdaq": "나스닥(FRED)", "fred-us10y": "미 10년물(FRED)", "bitbo-etf": "ETF 순유입(Bitbo)", "bitbo-etf-parse": "ETF 순유입 표 읽기", "llama-stable": "스테이블코인(DefiLlama)", "coingecko-global": "도미넌스", "upbit-days": "업비트 일봉", "binance-days": "바이낸스 일봉" };
   const srcName = (k) => SRC[k] || k;
   function ageTick() {
     const s = st.data.status || st.data.series; const el = $("age"); if (!s || !s.at) return;
@@ -555,7 +701,10 @@ select{font-family:var(--mono);font-size:11.5px;color:var(--fg2);background:var(
   $("cover").addEventListener("click", toggle);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(); });
   setInterval(setLive, 1000);
+  // 분석 도구(analyst.js)가 쓰는 것들
+  window.MO = { $, st, f0, f2, pct, pct2, C, load, frame, widest, project, streetMedian, drawOutlook, BIN };
 })();
 </script>
+<script src="analyst.js?v=20261201a"></script>
 </body>
 </html>
